@@ -2,10 +2,18 @@ const fs=require('fs'),http=require('http')
 process.chdir(__dirname)
 const read=f=>fs.readFileSync(f,'utf8').trim()
 const pages=['library','exam','report','study'].map(n=>'<template id="'+n+'">'+read(n+'.html')+'</template>').join('')
-const html=read('layout.html').replace('{{pages}}',pages).replace('{{data}}',read('data.json')).replace('{{js}}',()=>read('app.js')+'\nconst lessonText='+JSON.stringify(read('lessons.txt'))+'\n'+read('study.js'))
+const seo=require('./seo.js')
+const raw=read('layout.html').replace('{{pages}}',pages).replace('{{data}}',()=>read('data.json')).replace('{{js}}',()=>read('app.js')+'\nconst lessonText='+JSON.stringify(read('lessons.txt'))+'\n'+read('study.js'))
+const html=seo.optimize(raw)
+seo.publish('.')
 fs.writeFileSync('index.html',html)
 if(!process.argv.includes('--build'))http.createServer(async(req,res)=>{
-let path=req.url.slice(1)
+let path=req.url.slice(1).split('?')[0]
+if(/^rbi-grade-a-[a-z-]+\/$/.test(path))path+='index.html'
+if(/^(rbi-grade-a-[a-z-]+\/index\.html|robots\.txt|sitemap\.xml|figures\/[0-9-]+\.jpg)$/.test(path)&&fs.existsSync(path)){
+ res.setHeader('Content-Type',path.endsWith('.xml')?'application/xml':path.endsWith('.txt')?'text/plain':path.endsWith('.jpg')?'image/jpeg':'text/html; charset=utf-8')
+ return fs.createReadStream(path).pipe(res)
+}
 if(/^pages\/202[1-6]-\d+\.jpg$/.test(path)&&fs.existsSync(path)){res.setHeader('Content-Type','image/jpeg');return fs.createReadStream(path).pipe(res)}
 if(path==='explain'&&req.method==='POST'&&req.headers.host==='127.0.0.1:3180'&&req.headers['x-study']){
 try{

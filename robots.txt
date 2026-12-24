@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://exam-practice.signalatlas.workers.dev/sitemap.xml
