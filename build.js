@@ -1,0 +1,12 @@
+const fs = require('node:fs')
+process.chdir(__dirname)
+const read = name => fs.readFileSync(name, 'utf8').trim()
+const templates = ['library','exam','report','study'].map(name =>
+  '<template id="'+name+'">'+read(name+'.html')+'</template>').join('')
+const app = read('app.js').replace("q.p?btn('Explain with local AI','explain(this)')","false?btn('Explain with local AI','explain(this)')")
+const js = app+'\nconst lessonText='+JSON.stringify(read('lessons.txt'))+'\n'+read('study.js')
+const html = read('layout.html').replace('{{pages}}',()=>templates)
+  .replace('{{data}}',()=>read('data.json')).replace('{{js}}',()=>js)
+fs.mkdirSync('dist',{recursive:true})
+fs.writeFileSync('dist/index.html',html)
+fs.cpSync('figures','dist/figures',{recursive:true})
