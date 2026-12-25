@@ -19,16 +19,20 @@ let subject=0,lessonId=0,drillSet=[],drillIndex=0,writingId=0,writingEnd=0
 const book=studyState,keep=()=>localStorage.meritStudy=JSON.stringify(book),dueList=()=>courses.filter(l=>book.due[l.id]<=Date.now()),linkList=ids=>ids.map(i=>'<a href="https://'+refs[i][1]+'" target="_blank" rel="noopener">'+refs[i][0]+' ↗</a>').join(' &nbsp; · &nbsp; ')
 function prepare(b=0,id){
 if(read('active'))return popup('Your timed mock is still running. Submit it before opening study materials.','resume()')
+let entering=!$('#studyBody'),changingSubject=subject!==b
 leave();subject=b;let list=tracks[b];lessonId=id??(list.find(l=>!book.pass[l.id])||list[0]).id
-view('study');overview();$('#subjects').innerHTML=topics.map((t,j)=>btn(t,'prepare('+j+')',j===b?'on':'')).join('')
-$('#studyBody').innerHTML='<div class="studyLayout"><article class="syllabus"><input placeholder="Search all lessons" aria-label="Search all lessons" oninput="menu(this.value)"><div id="topics"></div></article><article class="reading" id="reading"></article></div>';menu();lesson()
+if(entering)view('study')
+overview();$('#subjects').innerHTML=topics.map((t,j)=>btn(t,'prepare('+j+')',j===b?'on':'')).join('')
+if(entering)$('#studyBody').innerHTML='<div class="studyLayout"><article class="syllabus"><input placeholder="Search all lessons" aria-label="Search all lessons" oninput="menu(this.value)"><div id="topics"></div></article><article class="reading" id="reading"></article></div>'
+if(changingSubject)$('#studyBody input').value=''
+menu(changingSubject?'':$('#studyBody input').value);lesson()
 }
 function overview(){
 let done=Object.keys(book.pass).length,due=dueList()
 $('#overview').innerHTML='<div>'+done+' of '+courses.length+' lessons passed · '+due.length+' due for revision</div><progress value="'+done+'" max="'+courses.length+'"></progress><div class=row>'+btn('Study plan','planView()')+btn('Current affairs','briefs()')+btn('My notebook','notebook()')+(due.length?btn('Revise next','prepare('+due[0].b+','+due[0].id+')'):'')+btn(subject===4?'Writing desk':'Section practice',subject===4?'desk(0)':'drillStart()','push')+'</div>'
 }
 function menu(filter=''){$('#topics').innerHTML=(filter?courses.filter(l=>(l.title+' '+l.body).toLowerCase().includes(filter.toLowerCase())):tracks[subject]).map(l=>btn((book.pass[l.id]?'✓ ':'')+l.title,'prepare('+l.b+','+l.id+')',lessonId===l.id?'on':'')).join('')||'No matching topics'}
-function renderStudy(html){$('#reading').innerHTML=html;if(innerWidth<821)$('#reading').scrollIntoView();else scrollTo(0,0)}
+function renderStudy(html){$('#reading').innerHTML=html}
 function lesson(){
 let l=courses[lessonId],list=tracks[subject],pos=list.indexOf(l),next=courses[lessonId+1],sources=[[0],[1],[2],[3,4,5,6,7,8,9,10,11],[12,13]][subject]
 renderStudy('<small>'+topics[subject]+' &nbsp; / &nbsp; Lesson '+(pos+1)+' of '+list.length+' &nbsp; · &nbsp; '+mins[subject]+' min in exam</small><h2>'+l.title+'</h2><p>'+l.body+'</p><div class=directions><b>Worked example</b><br>'+l.example+'</div><h3>Check your understanding</h3><div id=quiz></div><hr><b>My notes</b><textarea style="height:105px" aria-label="Lesson notes" placeholder="Write the rule in your own words. Notes save here automatically." oninput="book.notes[lessonId]=this.value;keep()"></textarea><details '+(subject===3?'open':'')+'><summary>Section sources and further reading</summary>'+linkList(sources)+(subject===3?'<p>Check fresh releases for changes. The dated brief is a snapshot. This site does not automatically update current affairs.</p>':'')+'</details><div class=row>'+btn(subject===4?'Writing desk':'Practice this section',subject===4?'desk(0)':'drillStart()')+(next?btn('Next lesson →','prepare('+next.b+','+next.id+')','go push'):btn('Study plan','planView()','go push'))+'</div>')
